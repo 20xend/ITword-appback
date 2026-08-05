@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+  
+ <mapper namespace="com.example.appback.mapper.appbackMapper">
+	<select id="selectWordByCategory" resultType="com.example.appback.entity.word">
+ 		SELECT 
+        w.word_id, 
+        w.japanese, 
+        w.chinese, 
+        w.category,
+        CASE WHEN un.word_id IS NOT NULL THEN true ELSE false END AS is_marked
+	    FROM appwords w
+	    LEFT JOIN appuser_notes un
+	        ON w.word_id = un.word_id AND un.user_id = #{userId}
+	    WHERE (w.japanese LIKE CONCAT('%', #{keyword}, '%')
+	       OR w.chinese LIKE CONCAT('%', #{keyword}, '%'))
+	    <if test="categories != null and categories.size() > 0">
+	        AND w.category IN
+	        <foreach item="c" collection="categories" open="(" separator="," close=")">
+	            #{c}
+	        </foreach>
+	    </if>
+	    ORDER BY w.category, w.word_id
+	</select>
+	
+	<select id="login" resultType="com.example.appback.entity.LoginSet">
+	Select 
+	u.user_id, 
+	Us.font_size,
+	Us.background_color
+	From 
+	  appusers as u
+	Inner join
+	  appuser_settings as us on u.user_id = us.user_id
+	Where
+	  U.password = #{ password }
+	  And u.username = #{ username }
+	</select>
+	
+	<insert id="signup" useGeneratedKeys="true" keyProperty="userId">
+	Insert into appusers (
+	  Username,
+	  password
+	) values (
+	  #{ username },
+	  #{ password }
+	);
+	</insert>
+	
+	<insert id="insertDefaultSet">
+	    INSERT INTO appuser_settings (user_id, font_size, background_color)
+	    VALUES (#{userId}, #{fontSize}, #{backgroundColor})
+	</insert>
+	
+	<insert id="insertImportWord">
+		INSERT INTO appuser_notes(user_id,word_id)
+		VALUES(#{userId},#{wordId})
+	</insert>
+	
+	<select id="getImportWord" resultType="com.example.appback.entity.word">
+		SELECT w.word_id, w.japanese, w.chinese, w.category
+	    FROM appwords as w
+	    JOIN appuser_notes as un ON w.word_id = un.word_id
+	    WHERE un.user_id = #{userId}
+	    ORDER BY w.category, w.word_id
+	</select>
+	
+	<insert id="insertTestSessions" useGeneratedKeys="true" keyProperty="testId">
+		INSERT INTO apptest_sessions(user_id,score)
+		VALUES(#{userId},#{score})
+	</insert>
+	
+	<insert id="insertWrongWord">
+		INSERT INTO apptest_wrong_answers(session_id,word_id,user_id)
+		VALUES(#{sessionId},#{wordId},#{userId})
+	</insert>
+	
+	<select id="getWrongWord" resultType="com.example.appback.entity.word">
+		SELECT w.word_id, w.japanese, w.chinese, w.category
+	    FROM appwords as w
+	    JOIN apptest_wrong_answers as twa ON w.word_id = twa.word_id
+	    WHERE twa.user_id = #{userId}
+	    ORDER BY w.category, w.word_id
+	</select>
+ </mapper>
